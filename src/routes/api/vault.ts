@@ -78,7 +78,8 @@ export const Route = createFileRoute("/api/vault")({
           if (!version) return json({ error: "Bu versiya topilmadi" }, 404);
           const data = await readChunks(id, version);
           if (data.length !== version.size) return json({ error: "Nusxa to'liq emas" }, 500);
-          return json({ exists: true, meta: { ...publicMeta(meta), ...version }, data });
+          const { authHash: _versionAuth, history: _versionHistory, ...versionFields } = version as Meta;
+          return json({ exists: true, meta: { ...publicMeta(meta), ...versionFields }, data });
         } catch (error) {
           return json({ error: error instanceof Error ? error.message : "Xato" }, 500);
         }
