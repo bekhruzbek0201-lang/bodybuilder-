@@ -1,93 +1,81 @@
 import { Link } from "@tanstack/react-router";
-import {
-  BookMarked,
-  BookOpen,
-  CalendarRange,
-  History,
-  Repeat,
-  Compass,
-  Dumbbell,
-  Flag,
-  GraduationCap,
-  HeartHandshake,
-  Lightbulb,
-  LineChart,
-  Lock,
-  NotebookPen,
-  ScrollText,
-  Settings,
-  Sparkles,
-  Target,
-  Trophy,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { Eye, EyeOff, Settings } from "lucide-react";
+import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Avatar } from "@/components/ui/Avatar";
+import { useT } from "@/lib/i18n";
+import { setModuleHidden, SYSTEMS, useHiddenModules } from "@/lib/nav";
 import { useSettings } from "@/stores/useSettings";
-
-const LINKS = [
-  { to: "/memories", label: "Xotiralar", icon: History },
-  { to: "/habits", label: "Odatlar", icon: Repeat },
-  { to: "/book", label: "Hayot kitobi", icon: BookOpen },
-  { to: "/journal", label: "Kundalik", icon: NotebookPen },
-  { to: "/goals", label: "Maqsadlar", icon: Target },
-  { to: "/map", label: "Xarita", icon: Compass },
-  { to: "/finance", label: "Moliya", icon: Wallet },
-  { to: "/education", label: "Ta'lim", icon: GraduationCap },
-  { to: "/health", label: "Salomatlik", icon: Dumbbell },
-  { to: "/stats", label: "Statistika", icon: LineChart },
-  { to: "/portfolio", label: "Portfel", icon: Sparkles },
-  { to: "/vault", label: "Seyf", icon: Lock },
-  { to: "/books", label: "Kitoblar", icon: BookMarked },
-  { to: "/ideas", label: "G'oyalar", icon: Lightbulb },
-  { to: "/bucket", label: "Orzular", icon: Flag },
-  { to: "/people", label: "Odamlar", icon: Users },
-  { to: "/achievements", label: "Yutuqlar", icon: Trophy },
-  { to: "/rules", label: "Qoidalar", icon: ScrollText },
-  { to: "/review", label: "Haftalik sharh", icon: HeartHandshake },
-  { to: "/settings", label: "Sozlamalar", icon: Settings },
-] as const;
 
 export function MorePage() {
   const name = useSettings((state) => state.userName);
+  const hidden = useHiddenModules();
+  const [editing, setEditing] = useState(false);
+  const t = useT();
   return (
     <div>
-      <Header title="Yana" />
-      <div className="px-4">
-        <div className="mb-4 flex items-center gap-3">
+      <Header title={t("Yana")} />
+      <div className="grid gap-5 px-4 pb-6">
+        <Link to="/settings" className="flex items-center gap-3 rounded-card border border-line bg-surface p-3">
           <Avatar name={name} />
-          <div>
-            <p className="font-serif text-2xl">{name}</p>
-            <p className="text-sm text-dim">Shaxsiy kitob</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-serif text-2xl">{name}</p>
+            <p className="text-sm text-dim">Profil, xavfsizlik, nusxa</p>
           </div>
-        </div>
-        <Link
-          to="/plan"
-          search={{ tab: "year" }}
-          className="mb-3 flex items-center gap-3 rounded-card border border-gold/50 bg-surface p-4 transition duration-200 hover:shadow-gold"
-        >
-          <CalendarRange className="size-6 text-gold" />
-          <div>
-            <p className="font-serif text-xl">Yillik reja va sharh</p>
-            <p className="text-sm text-dim">Yil mavzusi, 12 oy natijasi, katta maqsadlar</p>
-          </div>
+          <Settings className="size-5 text-dim" aria-hidden />
         </Link>
-        <div className="grid grid-cols-2 gap-3">
-          {LINKS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="flex min-h-20 flex-col justify-between rounded-card border border-line bg-surface p-3 transition duration-200 hover:shadow-gold"
-              >
-                <Icon className="size-5 text-gold" />
-                <span className="mt-3">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
+        {SYSTEMS.map((group) => {
+          const isModules = group.title === "Modullar";
+          const links = group.links.filter((link) => editing || !link.module || !hidden.has(link.module));
+          return (
+            <section key={group.title} aria-labelledby={`sys-${group.title}`}>
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <div>
+                  <h2 id={`sys-${group.title}`} className="font-serif text-2xl">
+                    {t(group.title)}
+                  </h2>
+                  <p className="text-xs text-dim">{group.hint}</p>
+                </div>
+                {isModules && (
+                  <button type="button" onClick={() => setEditing((value) => !value)} className="min-h-11 px-2 text-sm text-gold">
+                    {editing ? "Tayyor" : "Sozlash"}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {links.map((item) => {
+                  const Icon = item.icon;
+                  const off = Boolean(item.module && hidden.has(item.module));
+                  if (editing && item.module) {
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        aria-pressed={!off}
+                        onClick={() => setModuleHidden(item.module!, !off)}
+                        className="flex min-h-16 items-center justify-between rounded-card border border-line bg-surface p-3 text-left"
+                      >
+                        <span className={off ? "text-dim line-through" : ""}>{t(item.label)}</span>
+                        {off ? <EyeOff className="size-4 text-dim" aria-hidden /> : <Eye className="size-4 text-gold" aria-hidden />}
+                      </button>
+                    );
+                  }
+                  return (
+                    <Link
+                      key={item.label}
+                      to={item.to}
+                      search={item.search as never}
+                      className="flex min-h-16 flex-col justify-between rounded-card border border-line bg-surface p-3 transition duration-200 hover:shadow-gold"
+                    >
+                      <Icon className="size-5 text-gold" aria-hidden />
+                      <span className="mt-2 text-sm">{t(item.label)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

@@ -5,8 +5,11 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { formatStamp } from "@/lib/life/date";
 import {
+  deleteCloud,
   downloadAndRestore,
   fetchRemoteMeta,
+  verifyCloud,
+  type VerifyResult,
   readCloud,
   uploadNow,
   writeCloud,
@@ -41,6 +44,7 @@ export function CloudPanel() {
   const [busy, setBusy] = useState(false);
   const [remote, setRemote] = useState<RemoteMeta | null | undefined>(undefined);
   const [mode, setMode] = useState<"new" | "restore">("new");
+  const [verify, setVerify] = useState<VerifyResult | null>(null);
   const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
@@ -56,7 +60,8 @@ export function CloudPanel() {
 
   async function enable() {
     const value = phrase.trim();
-    if (value.length < 8) return showToast("Kalit so'z kamida 8 belgi");
+    if (value.length < 10) return showToast("Kalit so'z kamida 10 belgi");
+    if (new Set(value).size < 5) return showToast("Kalit so'z juda oddiy — har xil belgilar ishlat");
     if (value !== repeat.trim()) return showToast("Kalit so'zlar bir xil emas");
     setBusy(true);
     try {
@@ -81,16 +86,16 @@ export function CloudPanel() {
     }
   }
 
-  async function restoreFrom(value: string, keep: boolean) {
+  async function restoreFrom(value: string, keep: boolean, version?: number) {
     setBusy(true);
     try {
       const ok = await confirm({
         title: "Bulutdan tiklash",
-        body: "Shu qurilmadagi hozirgi ma'lumot bulutdagi nusxa bilan almashtiriladi.",
+        body: "Shu qurilmadagi hozirgi ma'lumot bulutdagi nusxa bilan almashtiriladi. Oldin avtomatik ravishda mahalliy zaxira nusxa olinadi.",
         confirmLabel: "Tiklash",
       });
       if (!ok) return;
-      const meta = await downloadAndRestore(value);
+      const meta = await downloadAndRestore(value, version);
       if (keep) writeCloud({ phrase: value, lastSync: meta.updatedAt, auto: true });
       await hydrate();
       setPhrase("");
@@ -110,6 +115,39 @@ export function CloudPanel() {
       writeCloud({ ...state, lastSync: meta.updatedAt });
       setRemote(meta);
       showToast("Bulutga saqlandi");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Xato");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runVerify() {
+    if (!state) return;
+    setBusy(true);
+    setVerify(null);
+    try {
+      setVerify(await verifyCloud(state.phrase));
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Tekshirib bo'lmadi");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeCloud() {
+    if (!state) return;
+    const ok = await confirm({
+      title: "Bulutdagi nusxani o'chirish",
+      body: "Bulutdagi barcha shifrlangan versiyalar butunlay o'chadi. Shu qurilmadagi ma'lumot o'zgarmaydi.",
+      confirmLabel: "Bulutdan o'chirish",
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteCloud(state.phrase);
+      writeCloud(null);
+      showToast("Bulutdagi nusxa o'chirildi");
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Xato");
     } finally {
@@ -153,6 +191,41 @@ export function CloudPanel() {
         <Button variant="ghost" disabled={busy} onClick={() => void restoreFrom(state.phrase, true)}>
           Bulutdan tiklash
         </Button>
+        <Button variant="ghost" disabled={busy} onClick={() => void runVerify()}>
+          Nusxani tekshirish
+        </Button>
+        {verify && (
+          <div className={`rounded-btn border p-3 text-sm ${verify.ok ? "border-success/40" : "border-danger/50"}`}>
+            <p>
+              {verify.ok
+                ? "Nusxa butun: yuklab olindi, shifri ochildi, tuzilishi va yozuvlar soni mos."
+                : `Muammo: ${verify.hashOk === false ? "xesh mos emas" : `soni mos emas — ${verify.mismatches.join(", ")}`}`}
+            </p>
+            <p className="mt-1 text-xs text-dim">
+              {formatStamp(verify.updatedAt)} · {verify.counts.days ?? 0} kun, {verify.counts.goals ?? 0} maqsad, {verify.counts.tasks ?? 0} vazifa
+              {verify.legacy && " · eski formatda, keyingi saqlashda yangilanadi"}
+            </p>
+          </div>
+        )}
+        {remote?.legacy && <p className="text-xs text-dim">Bulutdagi nusxa eski (1-versiya) formatda. Keyingi saqlashda yozish kaliti bilan himoyalangan yangi formatga o'tadi.</p>}
+        {remote?.history && remote.history.length > 0 && (
+          <details className="rounded-btn border border-line p-3 text-sm">
+            <summary className="cursor-pointer">Oldingi versiyalar ({remote.history.length})</summary>
+            <ul className="mt-2 grid gap-2">
+              {remote.history.map((row) => (
+                <li key={row.updatedAt} className="flex items-center justify-between gap-2">
+                  <span className="text-dim">
+                    {formatStamp(row.updatedAt)}
+                    {row.stats?.days !== undefined && ` · ${row.stats.days} kun`}
+                  </span>
+                  <button type="button" disabled={busy} onClick={() => void restoreFrom(state.phrase, true, row.updatedAt)} className="min-h-10 text-gold">
+                    Tiklash
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
           <span>Avtomatik saqlash (har 6 soatda va ilovadan chiqqanda)</span>
           <input
@@ -165,6 +238,9 @@ export function CloudPanel() {
         <Button variant="quiet" disabled={busy} onClick={() => void disconnect()}>
           <CloudOff className="size-4" />
           Bu qurilmada uzish
+        </Button>
+        <Button variant="danger" disabled={busy} onClick={() => void removeCloud()}>
+          Bulutdagi nusxani o'chirish
         </Button>
         {dialog}
       </div>
@@ -192,7 +268,7 @@ export function CloudPanel() {
         autoComplete="new-password"
         value={phrase}
         onChange={(event) => setPhrase(event.target.value)}
-        placeholder="Kamida 8 belgi"
+        placeholder="Kamida 10 belgi, masalan 3-4 so'z"
       />
       {mode === "new" ? (
         <>

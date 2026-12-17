@@ -3,7 +3,8 @@ import { addDays, format, parseISO } from "date-fns";
 import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Card } from "@/components/ui/Card";
-import { CHAPTERS, PHASES, TOTAL_DAYS } from "@/lib/life/constants";
+import { CHAPTERS, TOTAL_DAYS } from "@/lib/life/constants";
+import { Link } from "@tanstack/react-router";
 import { db } from "@/lib/life/db";
 import { dayNumber, progressPct, yearIndex } from "@/lib/life/date";
 import { useSettings } from "@/stores/useSettings";
@@ -13,6 +14,16 @@ import { YearBlock } from "@/features/map/YearBlock";
 export function LifeMapPage() {
   const dayOne = useSettings((state) => state.dayOneDate);
   const days = useLiveQuery(() => db.days.toArray(), [], []);
+  const phases = useLiveQuery(() => db.compass.where("kind").equals("phase").sortBy("order"), [], []);
+  const groups = (phases ?? []).map((phase) => ({
+    id: phase.id,
+    title: phase.title,
+    note: phase.note,
+    years: CHAPTERS.filter((item) => item.year >= (phase.fromYear ?? 1) && item.year <= (phase.toYear ?? 15)),
+  }));
+  const covered = new Set(groups.flatMap((group) => group.years.map((item) => item.year)));
+  const rest = CHAPTERS.filter((item) => !covered.has(item.year));
+  if (rest.length) groups.push({ id: "rest", title: "Boshqa yillar", note: "Hech bir bosqichga kiritilmagan", years: rest });
   const current = yearIndex(dayOne);
   const [selected, setSelected] = useState(current);
   const logged = new Set(
@@ -34,13 +45,16 @@ export function LifeMapPage() {
           <p className="font-serif text-4xl text-gold tabular-nums">{Math.max(dayNumber(dayOne), 0)}</p>
           <p className="text-sm text-dim">{progressPct(dayOne)}% yo'l bosildi</p>
         </Card>
-        {PHASES.map((phase) => (
+        <Link to="/compass" className="text-sm text-gold">
+          Bosqichlarni Kompasda tahrirlash
+        </Link>
+        {groups.map((phase) => (
           <section key={phase.id} className="grid gap-2">
             <div>
               <h2 className="font-serif text-2xl text-gold">{phase.title}</h2>
-              <p className="text-sm text-dim">{phase.note}</p>
+              {phase.note && <p className="text-sm text-dim">{phase.note}</p>}
             </div>
-            {CHAPTERS.filter((item) => item.age >= phase.from && item.age <= phase.to).map((item) => (
+            {phase.years.map((item) => (
               <YearBlock
                 key={item.year}
                 ageLabel={item.ageLabel}

@@ -22,7 +22,7 @@ export function PeriodCalendar({ kind, stats }: { kind: PeriodKind; stats: Perio
   const today = todayISO();
   const navigate = useNavigate();
 
-  if (kind === "year") {
+  if (kind === "year" || kind === "quarter") {
     const perMonth = Array.from({ length: 12 }, () => ({ written: 0, rating: 0, rated: 0 }));
     for (const entry of Object.values(stats.dayMap)) {
       const month = Number(entry.id.slice(5, 7)) - 1;
@@ -33,9 +33,12 @@ export function PeriodCalendar({ kind, stats }: { kind: PeriodKind; stats: Perio
       }
     }
     const year = stats.from.slice(0, 4);
+    const first = kind === "quarter" ? Number(stats.from.slice(5, 7)) - 1 : 0;
+    const months = kind === "quarter" ? [first, first + 1, first + 2] : perMonth.map((_, index) => index);
     return (
-      <div className="grid grid-cols-4 gap-2">
-        {perMonth.map((month, index) => {
+      <div className={cn("grid gap-2", kind === "quarter" ? "grid-cols-3" : "grid-cols-4")}>
+        {months.map((index) => {
+          const month = perMonth[index];
           const key = `${year}-${String(index + 1).padStart(2, "0")}`;
           return (
             <button

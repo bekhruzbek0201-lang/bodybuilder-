@@ -28,7 +28,7 @@ export function QuickAdd() {
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2">
+      <div className="pointer-events-none fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 lg:hidden">
         <button
           type="button"
           aria-label="Tez qo'shish"

@@ -11,7 +11,7 @@ import { lookbacks, onThisDay, snippet, type MemoryHit } from "@/lib/life/memori
 import { isDayWritten } from "@/lib/life/periodStats";
 import type { DayEntry } from "@/lib/life/types";
 
-type Filter = "all" | "best" | "photos";
+type Filter = "all" | "best" | "photos" | "memorable";
 const PAGE = 30;
 
 export function MemoriesPage() {
@@ -30,7 +30,7 @@ export function MemoriesPage() {
     [written, today],
   );
   const filtered = written.filter((entry) =>
-    filter === "best" ? entry.rating >= 4 : filter === "photos" ? entry.photos.length > 0 : true,
+    filter === "memorable" ? Boolean(entry.memorable) : filter === "best" ? entry.rating >= 4 : filter === "photos" ? entry.photos.length > 0 : true,
   );
   const photoCount = written.reduce((sum, entry) => sum + entry.photos.length, 0);
 
@@ -58,6 +58,15 @@ export function MemoriesPage() {
           <Stat label="Rasm" value={photoCount} />
           <Stat label="Yaxshi kun" value={written.filter((entry) => entry.rating >= 4).length} />
         </section>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Link to="/timeline" className="flex min-h-12 items-center justify-center rounded-btn border border-line bg-surface text-sm">
+            Hayot chizig'i
+          </Link>
+          <Link to="/timeline" search={{ view: "lessons" }} className="flex min-h-12 items-center justify-center rounded-btn border border-line bg-surface text-sm">
+            Saboqlar
+          </Link>
+        </div>
 
         {all === undefined ? (
           <p className="text-sm text-dim">Ochilmoqda…</p>
@@ -100,6 +109,9 @@ export function MemoriesPage() {
               <div className="flex flex-wrap gap-2">
                 <Chip active={filter === "all"} onClick={() => setFilter("all")}>
                   Hammasi
+                </Chip>
+                <Chip active={filter === "memorable"} onClick={() => setFilter("memorable")}>
+                  Esda qolarli
                 </Chip>
                 <Chip active={filter === "best"} onClick={() => setFilter("best")}>
                   Eng yaxshi kunlar

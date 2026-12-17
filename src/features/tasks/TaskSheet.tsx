@@ -17,6 +17,10 @@ const EMPTY = {
   dueDate: "",
   goalId: "",
   subtasks: [] as Subtask[],
+  dueTime: "",
+  estimate: "",
+  areaId: "",
+  projectId: "",
 };
 
 export function TaskSheet() {
@@ -26,6 +30,8 @@ export function TaskSheet() {
   const open = composer?.kind === "task";
   const taskId = open ? composer.id : undefined;
   const goals = useLiveQuery(() => db.goals.toArray(), [], []);
+  const areas = useLiveQuery(() => db.areas.toArray(), [], []);
+  const projects = useLiveQuery(() => db.items.where("kind").equals("projects").toArray(), [], []);
   const [form, setForm] = useState(EMPTY);
   const [sub, setSub] = useState("");
   const { confirm, dialog } = useConfirm();
@@ -33,7 +39,13 @@ export function TaskSheet() {
   useEffect(() => {
     if (!open) return;
     if (!taskId) {
-      setForm(EMPTY);
+      const defaults = composer?.kind === "task" ? composer : undefined;
+      setForm({
+        ...EMPTY,
+        dueDate: defaults?.dueDate ?? "",
+        goalId: defaults?.goalId ?? "",
+        projectId: defaults?.projectId ?? "",
+      });
       return;
     }
     void db.tasks.get(taskId).then((task) => {
@@ -45,8 +57,14 @@ export function TaskSheet() {
         dueDate: task.dueDate ?? "",
         goalId: task.goalId ?? "",
         subtasks: task.subtasks ?? [],
+        dueTime: task.dueTime ?? "",
+        estimate: task.estimate ? String(task.estimate) : "",
+        areaId: task.areaId ?? "",
+        projectId: task.projectId ?? "",
       });
     });
+    // composer defaults are read once on open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, taskId]);
 
   async function save() {
@@ -62,6 +80,10 @@ export function TaskSheet() {
       dueDate: form.dueDate || null,
       goalId: form.goalId || null,
       subtasks: form.subtasks,
+      dueTime: form.dueDate && form.dueTime ? form.dueTime : null,
+      estimate: form.estimate ? Math.max(0, Math.round(Number(form.estimate))) || null : null,
+      areaId: form.areaId || null,
+      projectId: form.projectId || null,
     };
     if (taskId) {
       await db.tasks.update(taskId, payload);
@@ -122,12 +144,54 @@ export function TaskSheet() {
             ))}
           </div>
         </div>
-        <Input
-          label="Muddat"
-          type="date"
-          value={form.dueDate}
-          onChange={(event) => setForm({ ...form, dueDate: event.target.value })}
-        />
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            label="Muddat"
+            type="date"
+            value={form.dueDate}
+            onChange={(event) => setForm({ ...form, dueDate: event.target.value })}
+          />
+          <Input
+            label="Vaqt (ixtiyoriy)"
+            type="time"
+            value={form.dueTime}
+            disabled={!form.dueDate}
+            onChange={(event) => setForm({ ...form, dueTime: event.target.value })}
+          />
+        </div>
+        <Select
+          label="Taxminiy vaqt"
+          value={form.estimate}
+          onChange={(event) => setForm({ ...form, estimate: event.target.value })}
+        >
+          <option value="">Belgilanmagan</option>
+          {[15, 30, 60, 90, 120, 180, 240].map((minutes) => (
+            <option key={minutes} value={String(minutes)}>
+              {minutes < 60 ? `${minutes} daqiqa` : `${minutes / 60} soat`}
+            </option>
+          ))}
+        </Select>
+        <div className="grid grid-cols-2 gap-2">
+          <Select label="Hayot sohasi" value={form.areaId} onChange={(event) => setForm({ ...form, areaId: event.target.value })}>
+            <option value="">Tanlanmagan</option>
+            {(areas ?? [])
+              .filter((area) => !area.archived)
+              .sort((a, b) => a.order - b.order)
+              .map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+          </Select>
+          <Select label="Loyiha" value={form.projectId} onChange={(event) => setForm({ ...form, projectId: event.target.value })}>
+            <option value="">Yo'q</option>
+            {(projects ?? []).map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.title}
+              </option>
+            ))}
+          </Select>
+        </div>
         <Select
           label="Maqsad"
           value={form.goalId}

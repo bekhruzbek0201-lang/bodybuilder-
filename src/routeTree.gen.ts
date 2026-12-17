@@ -11,9 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AchievementsRouteImport } from './routes/achievements'
+import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BookRouteImport } from './routes/book'
 import { Route as BooksRouteImport } from './routes/books'
 import { Route as BucketRouteImport } from './routes/bucket'
+import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as CompassRouteImport } from './routes/compass'
+import { Route as DecisionsRouteImport } from './routes/decisions'
 import { Route as EducationRouteImport } from './routes/education'
 import { Route as FinanceRouteImport } from './routes/finance'
 import { Route as GoalsRouteImport } from './routes/goals'
@@ -21,18 +25,24 @@ import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as IdeasRouteImport } from './routes/ideas'
 import { Route as JournalRouteImport } from './routes/journal'
+import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MemoriesRouteImport } from './routes/memories'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
+import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as RulesRouteImport } from './routes/rules'
+import { Route as SavingsRouteImport } from './routes/savings'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TasksRouteImport } from './routes/tasks'
+import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as VaultRouteImport } from './routes/vault'
+import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as ApiVaultRouteImport } from './routes/api/vault'
 import { Route as BookYearRouteImport } from './routes/book_.$year'
 import { Route as JournalDateRouteImport } from './routes/journal_.$date'
@@ -45,6 +55,11 @@ const IndexRoute = IndexRouteImport.update({
 const AchievementsRoute = AchievementsRouteImport.update({
   id: '/achievements',
   path: '/achievements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookRoute = BookRouteImport.update({
@@ -60,6 +75,21 @@ const BooksRoute = BooksRouteImport.update({
 const BucketRoute = BucketRouteImport.update({
   id: '/bucket',
   path: '/bucket',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompassRoute = CompassRouteImport.update({
+  id: '/compass',
+  path: '/compass',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecisionsRoute = DecisionsRouteImport.update({
+  id: '/decisions',
+  path: '/decisions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EducationRoute = EducationRouteImport.update({
@@ -97,6 +127,11 @@ const JournalRoute = JournalRouteImport.update({
   path: '/journal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KnowledgeRoute = KnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MapRoute = MapRouteImport.update({
   id: '/map',
   path: '/map',
@@ -127,6 +162,11 @@ const PortfolioRoute = PortfolioRouteImport.update({
   path: '/portfolio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
@@ -137,9 +177,19 @@ const RulesRoute = RulesRouteImport.update({
   path: '/rules',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SavingsRoute = SavingsRouteImport.update({
+  id: '/savings',
+  path: '/savings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsRoute = SkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -152,9 +202,19 @@ const TasksRoute = TasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TimelineRoute = TimelineRouteImport.update({
+  id: '/timeline',
+  path: '/timeline',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VaultRoute = VaultRouteImport.update({
   id: '/vault',
   path: '/vault',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAssistantRoute = ApiAssistantRouteImport.update({
+  id: '/api/assistant',
+  path: '/api/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiVaultRoute = ApiVaultRouteImport.update({
@@ -176,9 +236,13 @@ const JournalDateRoute = JournalDateRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/achievements': typeof AchievementsRoute
+  '/assistant': typeof AssistantRoute
   '/book': typeof BookRoute
   '/books': typeof BooksRoute
   '/bucket': typeof BucketRoute
+  '/calendar': typeof CalendarRoute
+  '/compass': typeof CompassRoute
+  '/decisions': typeof DecisionsRoute
   '/education': typeof EducationRoute
   '/finance': typeof FinanceRoute
   '/goals': typeof GoalsRoute
@@ -186,18 +250,24 @@ export interface FileRoutesByFullPath {
   '/health': typeof HealthRoute
   '/ideas': typeof IdeasRoute
   '/journal': typeof JournalRoute
+  '/knowledge': typeof KnowledgeRoute
   '/map': typeof MapRoute
   '/memories': typeof MemoriesRoute
   '/more': typeof MoreRoute
   '/people': typeof PeopleRoute
   '/plan': typeof PlanRoute
   '/portfolio': typeof PortfolioRoute
+  '/projects': typeof ProjectsRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
+  '/savings': typeof SavingsRoute
   '/settings': typeof SettingsRoute
+  '/skills': typeof SkillsRoute
   '/stats': typeof StatsRoute
   '/tasks': typeof TasksRoute
+  '/timeline': typeof TimelineRoute
   '/vault': typeof VaultRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/api/vault': typeof ApiVaultRoute
   '/book/$year': typeof BookYearRoute
   '/journal/$date': typeof JournalDateRoute
@@ -205,9 +275,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/achievements': typeof AchievementsRoute
+  '/assistant': typeof AssistantRoute
   '/book': typeof BookRoute
   '/books': typeof BooksRoute
   '/bucket': typeof BucketRoute
+  '/calendar': typeof CalendarRoute
+  '/compass': typeof CompassRoute
+  '/decisions': typeof DecisionsRoute
   '/education': typeof EducationRoute
   '/finance': typeof FinanceRoute
   '/goals': typeof GoalsRoute
@@ -215,18 +289,24 @@ export interface FileRoutesByTo {
   '/health': typeof HealthRoute
   '/ideas': typeof IdeasRoute
   '/journal': typeof JournalRoute
+  '/knowledge': typeof KnowledgeRoute
   '/map': typeof MapRoute
   '/memories': typeof MemoriesRoute
   '/more': typeof MoreRoute
   '/people': typeof PeopleRoute
   '/plan': typeof PlanRoute
   '/portfolio': typeof PortfolioRoute
+  '/projects': typeof ProjectsRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
+  '/savings': typeof SavingsRoute
   '/settings': typeof SettingsRoute
+  '/skills': typeof SkillsRoute
   '/stats': typeof StatsRoute
   '/tasks': typeof TasksRoute
+  '/timeline': typeof TimelineRoute
   '/vault': typeof VaultRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/api/vault': typeof ApiVaultRoute
   '/book/$year': typeof BookYearRoute
   '/journal/$date': typeof JournalDateRoute
@@ -235,9 +315,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/achievements': typeof AchievementsRoute
+  '/assistant': typeof AssistantRoute
   '/book': typeof BookRoute
   '/books': typeof BooksRoute
   '/bucket': typeof BucketRoute
+  '/calendar': typeof CalendarRoute
+  '/compass': typeof CompassRoute
+  '/decisions': typeof DecisionsRoute
   '/education': typeof EducationRoute
   '/finance': typeof FinanceRoute
   '/goals': typeof GoalsRoute
@@ -245,18 +329,24 @@ export interface FileRoutesById {
   '/health': typeof HealthRoute
   '/ideas': typeof IdeasRoute
   '/journal': typeof JournalRoute
+  '/knowledge': typeof KnowledgeRoute
   '/map': typeof MapRoute
   '/memories': typeof MemoriesRoute
   '/more': typeof MoreRoute
   '/people': typeof PeopleRoute
   '/plan': typeof PlanRoute
   '/portfolio': typeof PortfolioRoute
+  '/projects': typeof ProjectsRoute
   '/review': typeof ReviewRoute
   '/rules': typeof RulesRoute
+  '/savings': typeof SavingsRoute
   '/settings': typeof SettingsRoute
+  '/skills': typeof SkillsRoute
   '/stats': typeof StatsRoute
   '/tasks': typeof TasksRoute
+  '/timeline': typeof TimelineRoute
   '/vault': typeof VaultRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/api/vault': typeof ApiVaultRoute
   '/book_/$year': typeof BookYearRoute
   '/journal_/$date': typeof JournalDateRoute
@@ -266,9 +356,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/achievements'
+    | '/assistant'
     | '/book'
     | '/books'
     | '/bucket'
+    | '/calendar'
+    | '/compass'
+    | '/decisions'
     | '/education'
     | '/finance'
     | '/goals'
@@ -276,18 +370,24 @@ export interface FileRouteTypes {
     | '/health'
     | '/ideas'
     | '/journal'
+    | '/knowledge'
     | '/map'
     | '/memories'
     | '/more'
     | '/people'
     | '/plan'
     | '/portfolio'
+    | '/projects'
     | '/review'
     | '/rules'
+    | '/savings'
     | '/settings'
+    | '/skills'
     | '/stats'
     | '/tasks'
+    | '/timeline'
     | '/vault'
+    | '/api/assistant'
     | '/api/vault'
     | '/book/$year'
     | '/journal/$date'
@@ -295,9 +395,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/achievements'
+    | '/assistant'
     | '/book'
     | '/books'
     | '/bucket'
+    | '/calendar'
+    | '/compass'
+    | '/decisions'
     | '/education'
     | '/finance'
     | '/goals'
@@ -305,18 +409,24 @@ export interface FileRouteTypes {
     | '/health'
     | '/ideas'
     | '/journal'
+    | '/knowledge'
     | '/map'
     | '/memories'
     | '/more'
     | '/people'
     | '/plan'
     | '/portfolio'
+    | '/projects'
     | '/review'
     | '/rules'
+    | '/savings'
     | '/settings'
+    | '/skills'
     | '/stats'
     | '/tasks'
+    | '/timeline'
     | '/vault'
+    | '/api/assistant'
     | '/api/vault'
     | '/book/$year'
     | '/journal/$date'
@@ -324,9 +434,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/achievements'
+    | '/assistant'
     | '/book'
     | '/books'
     | '/bucket'
+    | '/calendar'
+    | '/compass'
+    | '/decisions'
     | '/education'
     | '/finance'
     | '/goals'
@@ -334,18 +448,24 @@ export interface FileRouteTypes {
     | '/health'
     | '/ideas'
     | '/journal'
+    | '/knowledge'
     | '/map'
     | '/memories'
     | '/more'
     | '/people'
     | '/plan'
     | '/portfolio'
+    | '/projects'
     | '/review'
     | '/rules'
+    | '/savings'
     | '/settings'
+    | '/skills'
     | '/stats'
     | '/tasks'
+    | '/timeline'
     | '/vault'
+    | '/api/assistant'
     | '/api/vault'
     | '/book_/$year'
     | '/journal_/$date'
@@ -354,9 +474,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AchievementsRoute: typeof AchievementsRoute
+  AssistantRoute: typeof AssistantRoute
   BookRoute: typeof BookRoute
   BooksRoute: typeof BooksRoute
   BucketRoute: typeof BucketRoute
+  CalendarRoute: typeof CalendarRoute
+  CompassRoute: typeof CompassRoute
+  DecisionsRoute: typeof DecisionsRoute
   EducationRoute: typeof EducationRoute
   FinanceRoute: typeof FinanceRoute
   GoalsRoute: typeof GoalsRoute
@@ -364,18 +488,24 @@ export interface RootRouteChildren {
   HealthRoute: typeof HealthRoute
   IdeasRoute: typeof IdeasRoute
   JournalRoute: typeof JournalRoute
+  KnowledgeRoute: typeof KnowledgeRoute
   MapRoute: typeof MapRoute
   MemoriesRoute: typeof MemoriesRoute
   MoreRoute: typeof MoreRoute
   PeopleRoute: typeof PeopleRoute
   PlanRoute: typeof PlanRoute
   PortfolioRoute: typeof PortfolioRoute
+  ProjectsRoute: typeof ProjectsRoute
   ReviewRoute: typeof ReviewRoute
   RulesRoute: typeof RulesRoute
+  SavingsRoute: typeof SavingsRoute
   SettingsRoute: typeof SettingsRoute
+  SkillsRoute: typeof SkillsRoute
   StatsRoute: typeof StatsRoute
   TasksRoute: typeof TasksRoute
+  TimelineRoute: typeof TimelineRoute
   VaultRoute: typeof VaultRoute
+  ApiAssistantRoute: typeof ApiAssistantRoute
   ApiVaultRoute: typeof ApiVaultRoute
   BookYearRoute: typeof BookYearRoute
   JournalDateRoute: typeof JournalDateRoute
@@ -397,6 +527,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AchievementsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/book': {
       id: '/book'
       path: '/book'
@@ -416,6 +553,27 @@ declare module '@tanstack/react-router' {
       path: '/bucket'
       fullPath: '/bucket'
       preLoaderRoute: typeof BucketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compass': {
+      id: '/compass'
+      path: '/compass'
+      fullPath: '/compass'
+      preLoaderRoute: typeof CompassRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decisions': {
+      id: '/decisions'
+      path: '/decisions'
+      fullPath: '/decisions'
+      preLoaderRoute: typeof DecisionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/education': {
@@ -467,6 +625,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/knowledge': {
+      id: '/knowledge'
+      path: '/knowledge'
+      fullPath: '/knowledge'
+      preLoaderRoute: typeof KnowledgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/map': {
       id: '/map'
       path: '/map'
@@ -509,6 +674,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortfolioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/review': {
       id: '/review'
       path: '/review'
@@ -523,11 +695,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RulesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/savings': {
+      id: '/savings'
+      path: '/savings'
+      fullPath: '/savings'
+      preLoaderRoute: typeof SavingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills': {
+      id: '/skills'
+      path: '/skills'
+      fullPath: '/skills'
+      preLoaderRoute: typeof SkillsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -544,11 +730,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/timeline': {
+      id: '/timeline'
+      path: '/timeline'
+      fullPath: '/timeline'
+      preLoaderRoute: typeof TimelineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vault': {
       id: '/vault'
       path: '/vault'
       fullPath: '/vault'
       preLoaderRoute: typeof VaultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/assistant': {
+      id: '/api/assistant'
+      path: '/api/assistant'
+      fullPath: '/api/assistant'
+      preLoaderRoute: typeof ApiAssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/vault': {
@@ -578,9 +778,13 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AchievementsRoute: AchievementsRoute,
+  AssistantRoute: AssistantRoute,
   BookRoute: BookRoute,
   BooksRoute: BooksRoute,
   BucketRoute: BucketRoute,
+  CalendarRoute: CalendarRoute,
+  CompassRoute: CompassRoute,
+  DecisionsRoute: DecisionsRoute,
   EducationRoute: EducationRoute,
   FinanceRoute: FinanceRoute,
   GoalsRoute: GoalsRoute,
@@ -588,18 +792,24 @@ const rootRouteChildren: RootRouteChildren = {
   HealthRoute: HealthRoute,
   IdeasRoute: IdeasRoute,
   JournalRoute: JournalRoute,
+  KnowledgeRoute: KnowledgeRoute,
   MapRoute: MapRoute,
   MemoriesRoute: MemoriesRoute,
   MoreRoute: MoreRoute,
   PeopleRoute: PeopleRoute,
   PlanRoute: PlanRoute,
   PortfolioRoute: PortfolioRoute,
+  ProjectsRoute: ProjectsRoute,
   ReviewRoute: ReviewRoute,
   RulesRoute: RulesRoute,
+  SavingsRoute: SavingsRoute,
   SettingsRoute: SettingsRoute,
+  SkillsRoute: SkillsRoute,
   StatsRoute: StatsRoute,
   TasksRoute: TasksRoute,
+  TimelineRoute: TimelineRoute,
   VaultRoute: VaultRoute,
+  ApiAssistantRoute: ApiAssistantRoute,
   ApiVaultRoute: ApiVaultRoute,
   BookYearRoute: BookYearRoute,
   JournalDateRoute: JournalDateRoute,

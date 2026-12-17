@@ -85,9 +85,25 @@ export const TABLE_NAMES = [
   "meta",
   "periods",
   "items",
+  "areas",
+  "compass",
+  "decisions",
+  "events",
+  "notes",
 ] as const;
 
 /** Tables added after v1 backups — missing in old files is fine. */
-export const OPTIONAL_TABLES: readonly string[] = ["periods", "items"];
+export const OPTIONAL_TABLES: readonly string[] = ["periods", "items", "areas", "compass", "decisions", "events", "notes"];
+
+export const DEFAULT_AREAS: { id: string; name: string; icon: string; color: string }[] = [
+  { id: "area-education", name: "Ta'lim va bilim", icon: "book", color: "#7C9CBF" },
+  { id: "area-career", name: "Kasb va kelajak", icon: "briefcase", color: "#D4AF37" },
+  { id: "area-health", name: "Sog'liq va jismoniy rivojlanish", icon: "dumbbell", color: "#46A758" },
+  { id: "area-finance", name: "Moliya", icon: "wallet", color: "#C4A484" },
+  { id: "area-family", name: "Oila va munosabatlar", icon: "heart", color: "#E58A8A" },
+  { id: "area-growth", name: "Shaxsiy rivojlanish", icon: "sprout", color: "#9C8ADE" },
+  { id: "area-creative", name: "Ijod va loyihalar", icon: "sparkles", color: "#E8C86A" },
+  { id: "area-balance", name: "Dam olish va muvozanat", icon: "sun", color: "#6FB7B7" },
+];
 
 export type TableName = (typeof TABLE_NAMES)[number];

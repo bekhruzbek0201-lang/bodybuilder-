@@ -4,8 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { db } from "@/lib/life/db";
-import { todayISO, weekStartISO } from "@/lib/life/date";
-import { countInRange, loggedDates, streakFor } from "@/lib/life/streaks";
+import { habitInsight, loggedDates } from "@/lib/life/streaks";
 import { useUi } from "@/stores/useUi";
 import { HabitCard } from "@/features/habits/HabitCard";
 
@@ -13,8 +12,6 @@ export function HabitsPage() {
   const habits = useLiveQuery(() => db.habits.filter((habit) => !habit.archived).toArray(), [], undefined);
   const logs = useLiveQuery(() => db.habitLogs.toArray(), [], []);
   const openHabit = useUi((state) => state.openHabit);
-  const today = todayISO();
-  const weekStart = weekStartISO(today);
 
   return (
     <div>
@@ -38,12 +35,13 @@ export function HabitsPage() {
         )}
         {habits?.map((habit) => {
           const dates = loggedDates(logs ?? [], habit.id);
+          const insight = habitInsight(habit, dates);
           return (
             <HabitCard
               key={habit.id}
               habit={habit}
-              streak={streakFor(dates)}
-              weekCount={countInRange(dates, weekStart, today)}
+              consistency={insight.window >= 3 ? insight.consistency : null}
+              weekCount={insight.weekCount}
               onOpen={() => openHabit(habit.id)}
             />
           );

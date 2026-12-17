@@ -116,6 +116,61 @@ html.theme-ivory {
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 
+.sidebar {
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  border-right: 1px solid var(--border);
+  padding: 0 0.75rem;
+  background: var(--surface);
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    max-width: 1200px;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+  }
+  .main-col {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .pb-nav {
+    padding-bottom: 3rem;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 60;
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--gold);
+  color: var(--ink, #0a0a0b);
+  transition: top 0.15s;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .nav-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }

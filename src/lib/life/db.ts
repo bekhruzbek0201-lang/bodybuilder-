@@ -16,6 +16,11 @@ import type {
   Wallet,
   PeriodPlan,
   CollectionItem,
+  LifeArea,
+  CompassEntry,
+  Decision,
+  CalEvent,
+  KnowledgeNote,
 } from "@/lib/life/types";
 
 export class LifeDB extends Dexie {
@@ -35,6 +40,11 @@ export class LifeDB extends Dexie {
   meta!: Table<Meta, string>;
   periods!: Table<PeriodPlan, string>;
   items!: Table<CollectionItem, string>;
+  areas!: Table<LifeArea, string>;
+  compass!: Table<CompassEntry, string>;
+  decisions!: Table<Decision, string>;
+  events!: Table<CalEvent, string>;
+  notes!: Table<KnowledgeNote, string>;
 
   constructor() {
     super("hayot-kitobi");
@@ -59,9 +69,21 @@ export class LifeDB extends Dexie {
       periods: "id, kind, key, updatedAt",
       items: "id, kind, status, date, createdAt",
     });
+    // v3: additive only — Life Compass, decisions, calendar, knowledge.
+    // Existing rows are untouched; new optional fields are read with defaults.
+    this.version(3).stores({
+      areas: "id, order, archived",
+      compass: "id, kind, order",
+      decisions: "id, date, status, reviewAt, areaId",
+      events: "id, date, kind, recurrence",
+      notes: "id, kind, *tags, updatedAt",
+    });
     // Later versions must call .upgrade() and never delete user tables.
   }
 }
+
+export const DB_NAME = "hayot-kitobi";
+export const DB_VERSION = 3;
 
 export const db = new LifeDB();
 

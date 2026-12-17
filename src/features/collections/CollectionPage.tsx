@@ -1,5 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { Eye, EyeOff, Plus } from "lucide-react";
+import { differenceInCalendarDays, parseISO } from "date-fns";
+import { Eye, EyeOff, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +12,8 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/cn";
 import { db, uid } from "@/lib/life/db";
-import { formatShort } from "@/lib/life/date";
+import { formatShort, todayISO } from "@/lib/life/date";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { CollectionItem, CollectionKind } from "@/lib/life/types";
 import { useUi } from "@/stores/useUi";
 import { COLLECTIONS } from "@/features/collections/config";
@@ -22,11 +24,24 @@ export function CollectionPage({ kind }: { kind: CollectionKind }) {
   const items = useLiveQuery(() => db.items.where("kind").equals(kind).toArray(), [kind], undefined);
   const [filter, setFilter] = useState<string>("all");
   const [editing, setEditing] = useState<CollectionItem | null>(null);
+  const [query, setQuery] = useState("");
+  const openTask = useUi((state) => state.openTask);
+  const projectTasks = useLiveQuery(
+    () => (kind === "projects" ? db.tasks.filter((task) => Boolean(task.projectId)).toArray() : []),
+    [kind],
+    [],
+  );
+  const fields = config.fields ?? [];
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const { confirm, dialog } = useConfirm();
 
   const list = (items ?? [])
     .filter((item) => filter === "all" || item.status === filter)
+    .filter((item) => {
+      const q = query.trim().toLowerCase();
+      if (!q) return true;
+      return [item.title, config.secret ? "" : item.note, ...(item.tags ?? [])].join(" ").toLowerCase().includes(q);
+    })
     .sort((a, b) => b.createdAt - a.createdAt);
   const doneCount = config.doneStatus ? (items ?? []).filter((item) => item.status === config.doneStatus).length : 0;
 
@@ -51,6 +66,7 @@ export function CollectionPage({ kind }: { kind: CollectionKind }) {
       return;
     }
     const row = { ...editing, title: editing.title.trim(), id: editing.id || uid(), updatedAt: Date.now() };
+    if (row.tags) row.tags = [...new Set(row.tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))];
     await db.items.put(row);
     setEditing(null);
     showToast("Saqlandi");
@@ -94,6 +110,18 @@ export function CollectionPage({ kind }: { kind: CollectionKind }) {
             ))}
           </div>
         )}
+        {(items ?? []).length > 5 && (
+          <label className="flex min-h-11 items-center gap-2 rounded-btn border border-line bg-surface px-3">
+            <Search className="size-4 text-dim" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Qidirish"
+              aria-label="Qidirish"
+              className="min-w-0 flex-1 bg-transparent outline-none"
+            />
+          </label>
+        )}
         {items === undefined && <p className="text-sm text-dim">Ochilmoqda…</p>}
         {items && items.length === 0 && (
           <EmptyState icon={Icon} title={config.emptyTitle} text={config.emptyText} />
@@ -115,7 +143,23 @@ export function CollectionPage({ kind }: { kind: CollectionKind }) {
                     <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-dim">
                       {config.statuses.length > 1 && <span className={cn(done && "text-gold")}>{item.status}</span>}
                       {item.date && <span>{formatShort(item.date)}</span>}
+                      {(item.tags ?? []).map((tag) => (
+                        <span key={tag}>#{tag}</span>
+                      ))}
+                      {fields.includes("tasks") && (() => {
+                        const linked = (projectTasks ?? []).filter((task) => task.projectId === item.id);
+                        return linked.length ? <span>{linked.filter((task) => task.done).length}/{linked.length} vazifa</span> : null;
+                      })()}
+                      {fields.includes("contact") && <ContactBadge item={item} />}
                     </p>
+                    {fields.includes("money") && item.target ? (
+                      <div className="mt-2">
+                        <ProgressBar value={Math.min(100, ((item.amount ?? 0) / item.target) * 100)} />
+                        <p className="mt-1 text-xs text-dim tabular-nums">
+                          {money(item.amount ?? 0)} / {money(item.target)}
+                        </p>
+                      </div>
+                    ) : null}
                   </button>
                   {config.secret && (
                     <button
@@ -184,6 +228,78 @@ export function CollectionPage({ kind }: { kind: CollectionKind }) {
                 onChange={(event) => setEditing({ ...editing, date: event.target.value || null })}
               />
             )}
+            {fields.includes("money") && (
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  label="Yig'ildi"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={editing.amount ?? ""}
+                  onChange={(event) => setEditing({ ...editing, amount: event.target.value === "" ? null : Number(event.target.value) })}
+                />
+                <Input
+                  label="Maqsad summa"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={editing.target ?? ""}
+                  onChange={(event) => setEditing({ ...editing, target: event.target.value === "" ? null : Number(event.target.value) })}
+                />
+              </div>
+            )}
+            {fields.includes("contact") && (
+              <div className="grid grid-cols-2 gap-2">
+                <Select
+                  label="Aloqada bo'lish"
+                  value={String(editing.every ?? "")}
+                  onChange={(event) => setEditing({ ...editing, every: event.target.value ? Number(event.target.value) : null })}
+                >
+                  <option value="">Eslatmasiz</option>
+                  <option value="7">Har hafta</option>
+                  <option value="14">2 haftada</option>
+                  <option value="30">Har oy</option>
+                  <option value="90">3 oyda</option>
+                </Select>
+                <Input
+                  label="Oxirgi aloqa"
+                  type="date"
+                  value={editing.lastContact ?? ""}
+                  onChange={(event) => setEditing({ ...editing, lastContact: event.target.value || null })}
+                />
+                <Button variant="ghost" onClick={() => setEditing({ ...editing, lastContact: todayISO() })}>
+                  Bugun bog'landim
+                </Button>
+              </div>
+            )}
+            {fields.includes("tags") && (
+              <Input
+                label="Teglar (vergul bilan)"
+                value={(editing.tags ?? []).join(", ")}
+                onChange={(event) => setEditing({ ...editing, tags: event.target.value.split(",") })}
+              />
+            )}
+            {fields.includes("tasks") && editing.id && (
+              <div className="grid gap-1 rounded-card border border-line p-3">
+                <p className="text-sm text-dim">Loyiha vazifalari</p>
+                {(projectTasks ?? [])
+                  .filter((task) => task.projectId === editing.id)
+                  .map((task) => (
+                    <button
+                      key={task.id}
+                      type="button"
+                      onClick={() => openTask(task.id)}
+                      className={cn("min-h-10 truncate text-left text-sm", task.done && "text-dim line-through")}
+                    >
+                      {task.title}
+                    </button>
+                  ))}
+                <Button variant="ghost" onClick={() => openTask(undefined, { projectId: editing.id })}>
+                  <Plus className="size-4" />
+                  Vazifa qo'shish
+                </Button>
+              </div>
+            )}
             <Button type="submit" full>
               Saqlash
             </Button>
@@ -198,4 +314,16 @@ export function CollectionPage({ kind }: { kind: CollectionKind }) {
       {dialog}
     </div>
   );
+}
+
+function money(value: number): string {
+  return new Intl.NumberFormat("uz-UZ").format(value);
+}
+
+function ContactBadge({ item }: { item: CollectionItem }) {
+  if (!item.every) return null;
+  if (!item.lastContact) return <span className="text-gold">aloqa sanasi yo'q</span>;
+  const since = differenceInCalendarDays(new Date(), parseISO(item.lastContact));
+  if (since >= item.every) return <span className="text-gold">bog'lanish vaqti keldi · {since} kun</span>;
+  return <span>{since} kun oldin gaplashilgan</span>;
 }

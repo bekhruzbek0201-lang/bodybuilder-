@@ -6,8 +6,11 @@ import { Input } from "@/components/ui/Input";
 import { BackupPanel } from "@/features/settings/BackupPanel";
 import { CloudPanel } from "@/features/settings/CloudPanel";
 import { PinSettings } from "@/features/settings/PinSettings";
+import { NotifySettingsPanel } from "@/features/settings/NotifySettings";
+import { DataProtection } from "@/features/settings/DataProtection";
 import { useSettings } from "@/stores/useSettings";
 import { useUi } from "@/stores/useUi";
+import { setLang, useLang } from "@/lib/i18n";
 
 export function SettingsPage() {
   const userName = useSettings((state) => state.userName);
@@ -18,6 +21,7 @@ export function SettingsPage() {
   const setTheme = useSettings((state) => state.setTheme);
   const deferred = useSettings((state) => state.deferredPrompt);
   const showToast = useUi((state) => state.showToast);
+  const lang = useLang();
   const [name, setLocalName] = useState(userName);
   const [date, setDate] = useState(dayOne);
 
@@ -48,14 +52,33 @@ export function SettingsPage() {
         </Card>
         <Card className="hover:shadow-none">
           <h2 className="mb-3 font-serif text-2xl">Mavzu</h2>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant={theme === "dark" ? "primary" : "ghost"} onClick={() => void setTheme("dark")}>
-              Tungi charm
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Mavzu">
+            <Button role="radio" aria-checked={theme === "dark"} variant={theme === "dark" ? "primary" : "ghost"} onClick={() => void setTheme("dark")}>
+              Tungi
             </Button>
-            <Button variant={theme === "ivory" ? "primary" : "ghost"} onClick={() => void setTheme("ivory")}>
-              Fil suyagi
+            <Button role="radio" aria-checked={theme === "ivory"} variant={theme === "ivory" ? "primary" : "ghost"} onClick={() => void setTheme("ivory")}>
+              Yorug'
+            </Button>
+            <Button role="radio" aria-checked={theme === "system"} variant={theme === "system" ? "primary" : "ghost"} onClick={() => void setTheme("system")}>
+              Tizim
             </Button>
           </div>
+        </Card>
+        <Card className="grid gap-2 hover:shadow-none">
+          <h2 className="font-serif text-2xl">Til</h2>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Til">
+            <Button role="radio" aria-checked={lang === "uz"} variant={lang === "uz" ? "primary" : "ghost"} onClick={() => setLang("uz")}>
+              O'zbekcha
+            </Button>
+            <Button role="radio" aria-checked={lang === "en"} variant={lang === "en" ? "primary" : "ghost"} onClick={() => setLang("en")}>
+              English
+            </Button>
+          </div>
+          <p className="text-xs text-dim">English hozircha menyu va asosiy yorliqlar uchun. Asosiy til o'zbekcha.</p>
+        </Card>
+        <Card className="grid gap-3 hover:shadow-none" id="notify">
+          <h2 className="font-serif text-2xl">Eslatmalar</h2>
+          <NotifySettingsPanel />
         </Card>
         <Card className="hover:shadow-none">
           <h2 className="mb-3 font-serif text-2xl">Qulf</h2>
@@ -69,6 +92,10 @@ export function SettingsPage() {
           <h2 className="mb-1 font-serif text-2xl">Fayl nusxa</h2>
           <p className="mb-3 text-sm text-dim">Qo'shimcha himoya: JSON faylni yuklab, o'zing saqla.</p>
           <BackupPanel />
+        </Card>
+        <Card className="grid gap-3 hover:shadow-none" id="protection">
+          <h2 className="font-serif text-2xl">Ma'lumot himoyasi</h2>
+          <DataProtection />
         </Card>
         <Card className="hover:shadow-none">
           <h2 className="mb-2 font-serif text-2xl">Ilova</h2>

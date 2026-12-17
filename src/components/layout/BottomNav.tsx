@@ -1,24 +1,19 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CheckSquare, Compass, LayoutGrid, NotebookPen, Sun } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
+import { isActive, PRIMARY } from "@/lib/nav";
 
-const ITEMS = [
-  { to: "/", label: "Bugun", icon: Sun },
-  { to: "/plan", label: "Reja", icon: Compass },
-  { to: "/tasks", label: "Vazifalar", icon: CheckSquare },
-  { to: "/journal", label: "Kundalik", icon: NotebookPen },
-  { to: "/more", label: "Yana", icon: LayoutGrid },
-] as const;
-
-function isActive(path: string, to: string) {
-  if (to === "/") return path === "/";
-  return path === to || path.startsWith(`${to}/`);
-}
+const ITEMS = [...PRIMARY, { to: "/more", label: "Yana", icon: LayoutGrid }];
 
 export function BottomNav() {
   const path = useRouterState({ select: (state) => state.location.pathname });
+  const t = useT();
   return (
-    <nav className="nav-safe fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-surface/95 backdrop-blur-md">
+    <nav
+      aria-label="Asosiy bo'limlar"
+      className="nav-safe fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-surface/95 backdrop-blur-md lg:hidden"
+    >
       <ul className="grid grid-cols-5">
         {ITEMS.map((item) => {
           const active = isActive(path, item.to);
@@ -27,13 +22,11 @@ export function BottomNav() {
             <li key={item.to}>
               <Link
                 to={item.to}
-                className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs",
-                  active ? "text-gold" : "text-dim",
-                )}
+                aria-current={active ? "page" : undefined}
+                className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs", active ? "text-gold" : "text-dim")}
               >
-                <Icon className="size-5" />
-                <span>{item.label}</span>
+                <Icon className="size-5" aria-hidden />
+                <span>{t(item.label)}</span>
               </Link>
             </li>
           );

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BookMarked, Flag, Lightbulb, Lock, ScrollText, Sparkles, Trophy, Users } from "lucide-react";
+import { BookMarked, Flag, FolderKanban, Lightbulb, Lock, PiggyBank, ScrollText, Sparkles, Trophy, Users, Wrench } from "lucide-react";
 import type { CollectionKind } from "@/lib/life/types";
 
 export interface CollectionConfig {
@@ -14,6 +14,8 @@ export interface CollectionConfig {
   doneStatus?: string;
   dateLabel?: string;
   secret?: boolean;
+  /** Extra fields shown in the editor. */
+  fields?: ("tags" | "money" | "contact" | "tasks")[];
   emptyTitle: string;
   emptyText: string;
 }
@@ -44,6 +46,7 @@ export const COLLECTIONS: Record<CollectionKind, CollectionConfig> = {
     statuses: ["O'qiladi", "O'qilmoqda", "O'qildi"],
     doneStatus: "O'qildi",
     dateLabel: "Tugatilgan sana",
+    fields: ["tags"],
     emptyTitle: "Kitob javoni bo'sh",
     emptyText: "Hozir o'qiyotgan kitobingni qo'sh.",
   },
@@ -57,6 +60,7 @@ export const COLLECTIONS: Record<CollectionKind, CollectionConfig> = {
     noteLabel: "Tafsilot",
     statuses: ["Xom", "Ishlanmoqda", "Amalga oshdi", "Arxiv"],
     doneStatus: "Amalga oshdi",
+    fields: ["tags"],
     emptyTitle: "G'oyalar hali yo'q",
     emptyText: "Miyangga kelgan birinchi g'oyani yoz — baholama.",
   },
@@ -83,6 +87,7 @@ export const COLLECTIONS: Record<CollectionKind, CollectionConfig> = {
     noteLabel: "Kim u, nima o'rgatdi, nimani eslash kerak",
     statuses: ["Oila", "Do'st", "Ustoz", "Hamkasb"],
     dateLabel: "Tug'ilgan kun",
+    fields: ["contact", "tags"],
     emptyTitle: "Odamlar ro'yxati bo'sh",
     emptyText: "Hayotingdagi eng muhim odamdan boshla.",
   },
@@ -124,5 +129,49 @@ export const COLLECTIONS: Record<CollectionKind, CollectionConfig> = {
     secret: true,
     emptyTitle: "Seyf bo'sh",
     emptyText: "Faqat o'zing biladigan narsalar uchun.",
+  },
+  projects: {
+    kind: "projects",
+    title: "Loyihalar",
+    intro: "Shaxsiy loyihalar: g'oyadan natijagacha, vazifalari bilan.",
+    icon: FolderKanban,
+    itemLabel: "Loyiha",
+    titleLabel: "Loyiha nomi",
+    noteLabel: "Maqsad, natija, havolalar",
+    statuses: ["G'oya", "Faol", "To'xtatilgan", "Yakunlandi"],
+    doneStatus: "Yakunlandi",
+    dateLabel: "Muddat",
+    fields: ["tasks", "tags"],
+    emptyTitle: "Loyihalar yo'q",
+    emptyText: "Bitta loyihani yoz va unga birinchi vazifani bog'la.",
+  },
+  skills: {
+    kind: "skills",
+    title: "Ko'nikmalar",
+    intro: "O'rganayotgan va egallagan ko'nikmalaring.",
+    icon: Wrench,
+    itemLabel: "Ko'nikma",
+    titleLabel: "Ko'nikma",
+    noteLabel: "Qanday o'rganyapman, manbalar",
+    statuses: ["Boshlang'ich", "O'rta", "Yuqori", "Usta"],
+    doneStatus: "Usta",
+    fields: ["tags"],
+    emptyTitle: "Ko'nikmalar ro'yxati bo'sh",
+    emptyText: "Hozir o'rganayotgan bitta ko'nikmani qo'sh.",
+  },
+  savings: {
+    kind: "savings",
+    title: "Moliyaviy maqsadlar",
+    intro: "Jamg'arma va moliyaviy maqsadlar: qancha yig'ildi, qancha qoldi.",
+    icon: PiggyBank,
+    itemLabel: "Jamg'arma",
+    titleLabel: "Nima uchun yig'yapman?",
+    noteLabel: "Reja, izoh",
+    statuses: ["Faol", "Erishildi", "Arxiv"],
+    doneStatus: "Erishildi",
+    dateLabel: "Qachongacha",
+    fields: ["money"],
+    emptyTitle: "Moliyaviy maqsad yo'q",
+    emptyText: "Masalan: favqulodda jamg'arma yoki o'qish uchun pul.",
   },
 };

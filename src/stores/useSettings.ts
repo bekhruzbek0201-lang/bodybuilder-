@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { hashPin } from "@/lib/life/crypto";
+import { hashPin, isLegacyPin, pinWaitMs, recordPinFailure, resetPinFailures, verifyPin } from "@/lib/life/crypto";
 import { db, uid } from "@/lib/life/db";
 import { ensureSeed } from "@/lib/life/seed";
 import { todayISO } from "@/lib/life/date";
@@ -30,14 +30,25 @@ interface SettingsState {
   setDayOne: (dayOneDate: string) => Promise<void>;
   setPin: (pin: string) => Promise<void>;
   clearPin: () => Promise<void>;
-  unlock: (pin: string) => Promise<boolean>;
+  /** Verifies the PIN. Throttled after repeated failures; `silent` attempts are not counted (used only when length is unknown). */
+  unlock: (pin: string, options?: { silent?: boolean }) => Promise<boolean>;
   lock: () => void;
   setDeferredPrompt: (event: BeforeInstall | null) => void;
   markReset: () => void;
 }
 
+let systemQuery: MediaQueryList | null = null;
+function paint(theme: ThemeName) {
+  const light = theme === "ivory" || (theme === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
+  document.documentElement.classList.toggle("theme-ivory", light);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#F5F1E6" : "#0A0A0B");
+}
+const onSystemChange = () => paint("system");
 function applyTheme(theme: ThemeName) {
-  document.documentElement.classList.toggle("theme-ivory", theme === "ivory");
+  paint(theme);
+  systemQuery ??= window.matchMedia("(prefers-color-scheme: light)");
+  systemQuery.removeEventListener("change", onSystemChange);
+  if (theme === "system") systemQuery.addEventListener("change", onSystemChange);
 }
 
 export const useSettings = create<SettingsState>((set, get) => ({
@@ -54,7 +65,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
     const meta = await db.meta.get("profile");
     const pin = await db.settings.get("pinHash");
     const themeRow = await db.settings.get("theme");
-    const theme: ThemeName = themeRow?.value === "ivory" ? "ivory" : "dark";
+    const theme: ThemeName = themeRow?.value === "ivory" || themeRow?.value === "system" ? themeRow.value : "dark";
     applyTheme(theme);
     const pinHash = typeof pin?.value === "string" && pin.value ? pin.value : null;
     set({
@@ -129,11 +140,24 @@ export const useSettings = create<SettingsState>((set, get) => ({
     await db.settings.delete("pinHash");
     set({ pinHash: null, unlocked: true });
   },
-  async unlock(pin) {
-    const hash = await hashPin(pin);
-    const ok = hash === get().pinHash;
-    if (ok) set({ unlocked: true });
-    return ok;
+  async unlock(pin, options) {
+    const stored = get().pinHash;
+    if (!stored) return true;
+    if (pinWaitMs() > 0) return false;
+    const ok = await verifyPin(pin, stored);
+    if (!ok) {
+      if (!options?.silent) recordPinFailure();
+      return false;
+    }
+    resetPinFailures();
+    if (isLegacyPin(stored)) {
+      // Upgrade old unsalted SHA-256 PIN to salted PBKDF2 on first successful unlock.
+      const upgraded = await hashPin(pin);
+      await db.settings.put({ id: "pinHash", value: upgraded });
+      set({ pinHash: upgraded });
+    }
+    set({ unlocked: true });
+    return true;
   },
   lock() {
     if (get().pinHash) set({ unlocked: false });

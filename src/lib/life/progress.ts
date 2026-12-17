@@ -2,6 +2,7 @@ import { LEVELS } from "@/lib/life/constants";
 import type { Goal, GoalLevel, Task } from "@/lib/life/types";
 
 export function progressOf(goal: Goal, goals: Goal[], tasks: Task[]): number {
+  if (goal.status === "done") return 100;
   const children = goals.filter((item) => item.parentId === goal.id);
   if (children.length) {
     const avg =
@@ -12,7 +13,8 @@ export function progressOf(goal: Goal, goals: Goal[], tasks: Task[]): number {
   if (linked.length) {
     return Math.round((linked.filter((task) => task.done).length / linked.length) * 100);
   }
-  if (goal.status === "done") return 100;
+  const steps = goal.milestones ?? [];
+  if (steps.length) return Math.round((steps.filter((step) => step.done).length / steps.length) * 100);
   return Math.max(0, Math.min(100, Math.round(goal.progress)));
 }
 

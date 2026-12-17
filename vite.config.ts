@@ -175,6 +175,10 @@ export default defineConfig(({ command, isPreview }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
+            routeRules: {
+              "/sw.js": { headers: { "cache-control": "no-cache", "service-worker-allowed": "/" } },
+              "/manifest.webmanifest": { headers: { "cache-control": "no-cache" } },
+            },
           }),
         ]
       : []),

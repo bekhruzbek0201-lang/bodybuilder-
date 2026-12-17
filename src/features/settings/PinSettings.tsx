@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { pinWaitMs } from "@/lib/life/crypto";
 import { useSettings } from "@/stores/useSettings";
 import { useUi } from "@/stores/useUi";
 
@@ -21,7 +22,7 @@ export function PinSettings() {
     if (pinHash) {
       const ok = await unlock(current);
       if (!ok) {
-        showToast("Joriy PIN noto'g'ri");
+        showToast(pinWaitMs() > 0 ? "Ko'p urinish, biroz kut" : "Joriy PIN noto'g'ri");
         return;
       }
     }
@@ -34,6 +35,9 @@ export function PinSettings() {
   return (
     <div className="grid gap-3">
       <p className="text-sm text-dim">{pinHash ? "PIN o'rnatilgan" : "PIN yo'q — kitob ochiq"}</p>
+      <p className="text-xs text-dim">
+        PIN tuzlangan PBKDF2 bilan saqlanadi, 5 ta noto'g'ri urinishdan keyin kutish vaqti qo'yiladi. PIN — ekran qulfi, u ma'lumotlarni shifrlamaydi.
+      </p>
       {pinHash && (
         <Input
           label="Joriy PIN"

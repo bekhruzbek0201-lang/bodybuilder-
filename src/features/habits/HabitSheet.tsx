@@ -6,9 +6,11 @@ import { Input, Select } from "@/components/ui/Input";
 import { Sheet } from "@/components/ui/Sheet";
 import { HABIT_COLORS } from "@/lib/life/constants";
 import { db, habitLogId, uid } from "@/lib/life/db";
-import { daysInMonthSoFar, monthKey, todayISO, weekStartISO } from "@/lib/life/date";
 import { HABIT_ICON_LABELS, habitIcon } from "@/lib/life/icons";
-import { countInRange, loggedDates, streakFor } from "@/lib/life/streaks";
+import { habitInsight, loggedDates, streakFor } from "@/lib/life/streaks";
+import { HabitMonth } from "@/features/habits/HabitMonth";
+import { cn } from "@/lib/cn";
+import { todayISO } from "@/lib/life/date";
 import { useUi } from "@/stores/useUi";
 import { HabitHeatmap } from "@/features/habits/HabitHeatmap";
 
@@ -29,6 +31,12 @@ export function HabitSheet() {
   const [color, setColor] = useState(HABIT_COLORS[0]);
   const [target, setTarget] = useState(5);
   const [goalId, setGoalId] = useState("");
+  const [days, setDays] = useState<number[]>([]);
+  const [remindAt, setRemindAt] = useState("");
+  const [areaId, setAreaId] = useState("");
+  const [createdAt, setCreatedAt] = useState(Date.now());
+  const [view, setView] = useState<"month" | "heat">("month");
+  const areas = useLiveQuery(() => db.areas.toArray(), [], []);
   const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
@@ -39,6 +47,10 @@ export function HabitSheet() {
       setColor(HABIT_COLORS[0]);
       setTarget(5);
       setGoalId("");
+      setDays([]);
+      setRemindAt("");
+      setAreaId("");
+      setCreatedAt(Date.now());
       return;
     }
     void db.habits.get(habitId).then((habit) => {
@@ -48,21 +60,19 @@ export function HabitSheet() {
       setColor(habit.color);
       setTarget(habit.target);
       setGoalId(habit.goalId ?? "");
+      setDays(habit.days ?? []);
+      setRemindAt(habit.remindAt ?? "");
+      setAreaId(habit.areaId ?? "");
+      setCreatedAt(habit.createdAt);
     });
   }, [open, habitId]);
 
+  const dates = useMemo(() => loggedDates(logs ?? []), [logs]);
   const stats = useMemo(() => {
-    const dates = loggedDates(logs ?? []);
-    const today = todayISO();
-    const weekStart = weekStartISO(today);
-    const month = monthKey(today);
-    const monthCount = [...dates].filter((date) => date.startsWith(month)).length;
-    return {
-      streak: streakFor(dates),
-      week: countInRange(dates, weekStart, today),
-      monthPct: Math.round((monthCount / daysInMonthSoFar()) * 100),
-    };
-  }, [logs]);
+    const insight = habitInsight({ target, days, createdAt }, dates);
+    return { ...insight, streak: streakFor(dates) };
+  }, [dates, target, days, createdAt]);
+  const weeklyGoal = days.length > 0 ? days.length : target;
 
   async function save() {
     const title = name.trim();
@@ -74,8 +84,11 @@ export function HabitSheet() {
       name: title,
       icon,
       color,
-      target,
       goalId: goalId || null,
+      days: [...days].sort((a, b) => a - b),
+      remindAt: remindAt || null,
+      areaId: areaId || null,
+      target: days.length > 0 ? days.length : target,
     };
     if (habitId) await db.habits.update(habitId, payload);
     else {
@@ -118,13 +131,29 @@ export function HabitSheet() {
     <Sheet open={open} onClose={close} title={habitId ? "Odat" : "Yangi odat"}>
       <div className="grid gap-3 pb-3">
         {habitId && (
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <Stat label="Seriya" value={`${stats.streak}`} />
-            <Stat label="Hafta" value={`${stats.week}/${target}`} />
-            <Stat label="Oy" value={`${stats.monthPct}%`} />
-          </div>
+          <>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <Stat label="Bu hafta" value={`${stats.weekCount}/${weeklyGoal}`} />
+              <Stat label={`${stats.window} kun izchillik`} value={`${stats.consistency}%`} />
+              <Stat label="Haftalar ketma-ket" value={`${stats.weekStreak}`} />
+            </div>
+            <p className="rounded-btn bg-surface-2 p-3 text-sm">{stats.message}</p>
+            {stats.streak > 1 && <p className="-mt-1 text-xs text-dim">Kunlik seriya: {stats.streak} kun. Uzilsa ham izchillik foizi saqlanadi.</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setView("month")} className={cn("min-h-9 rounded-full px-3 text-sm", view === "month" ? "bg-gold text-ink" : "text-dim")}>
+                Oylik kalendar
+              </button>
+              <button type="button" onClick={() => setView("heat")} className={cn("min-h-9 rounded-full px-3 text-sm", view === "heat" ? "bg-gold text-ink" : "text-dim")}>
+                12 hafta
+              </button>
+            </div>
+            {view === "month" ? (
+              <HabitMonth dates={dates} days={days} color={color} onToggle={(date) => void toggleDate(date)} />
+            ) : (
+              <HabitHeatmap logs={logs ?? []} onToggle={(date) => void toggleDate(date)} />
+            )}
+          </>
         )}
-        {habitId && <HabitHeatmap logs={logs ?? []} onToggle={(date) => void toggleDate(date)} />}
         <Input label="Nom" value={name} onChange={(event) => setName(event.target.value)} />
         <div>
           <p className="mb-1.5 text-sm text-dim">Belgi</p>
@@ -162,7 +191,26 @@ export function HabitSheet() {
             ))}
           </div>
         </div>
-        <Select
+        <div>
+          <p className="mb-1.5 text-sm text-dim">Qaysi kunlari? (tanlanmasa — istalgan kun)</p>
+          <div className="grid grid-cols-7 gap-1">
+            {["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"].map((label, index) => {
+              const on = days.includes(index);
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setDays(on ? days.filter((day) => day !== index) : [...days, index])}
+                  className={cn("min-h-11 rounded-btn border text-xs", on ? "border-gold bg-gold text-ink" : "border-line text-dim")}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {days.length === 0 && (<Select
           label="Haftalik maqsad"
           value={String(target)}
           onChange={(event) => setTarget(Number(event.target.value))}
@@ -172,7 +220,20 @@ export function HabitSheet() {
               Haftada {value} kun
             </option>
           ))}
-        </Select>
+        </Select>)}
+        <div className="grid grid-cols-2 gap-2">
+          <Input label="Eslatma vaqti" type="time" value={remindAt} onChange={(event) => setRemindAt(event.target.value)} />
+          <Select label="Hayot sohasi" value={areaId} onChange={(event) => setAreaId(event.target.value)}>
+            <option value="">Tanlanmagan</option>
+            {(areas ?? [])
+              .filter((area) => !area.archived)
+              .map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+          </Select>
+        </div>
         <Select label="Maqsad" value={goalId} onChange={(event) => setGoalId(event.target.value)}>
           <option value="">Bog'lanmagan</option>
           {goals?.map((goal) => (

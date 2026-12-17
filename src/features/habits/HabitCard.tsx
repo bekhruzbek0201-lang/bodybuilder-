@@ -4,17 +4,19 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 
 export function HabitCard({
   habit,
-  streak,
+  consistency,
   weekCount,
   onOpen,
 }: {
   habit: Habit;
-  streak: number;
+  consistency: number | null;
   weekCount: number;
   onOpen: () => void;
 }) {
   const Icon = habitIcon(habit.icon);
-  const pct = Math.min(100, Math.round((weekCount / Math.max(1, habit.target)) * 100));
+  const goal = habit.days && habit.days.length > 0 ? habit.days.length : habit.target;
+  const pct = Math.min(100, Math.round((weekCount / Math.max(1, goal)) * 100));
+  const WEEK = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
   return (
     <button
       type="button"
@@ -30,10 +32,13 @@ export function HabitCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base">{habit.name}</span>
-          <span className="text-xs text-dim">{streak} kunlik seriya</span>
+          <span className="text-xs text-dim">
+            {habit.days && habit.days.length > 0 ? habit.days.map((day) => WEEK[day]).join(", ") : `Haftada ${habit.target} kun`}
+            {consistency !== null && ` · 30 kun: ${consistency}%`}
+          </span>
         </span>
         <span className="font-serif text-xl text-gold">
-          {weekCount}/{habit.target}
+          {weekCount}/{goal}
         </span>
       </div>
       <div className="mt-3">

@@ -1,15 +1,12 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { downloadBackup, exportBackup, resetDatabase, validateBackup, restoreBackup } from "@/lib/life/backup";
+import { backupCounts, downloadBackup, exportBackup, validateBackup, restoreBackup } from "@/lib/life/backup";
 import { useSettings } from "@/stores/useSettings";
 import { useUi } from "@/stores/useUi";
 
 export function BackupPanel() {
   const showToast = useUi((state) => state.showToast);
-  const markReset = useSettings((state) => state.markReset);
   const hydrate = useSettings((state) => state.hydrate);
-  const [phrase, setPhrase] = useState("");
   const { confirm, dialog } = useConfirm();
 
   async function exportFile() {
@@ -25,32 +22,16 @@ export function BackupPanel() {
       const data = validateBackup(parsed);
       const ok = await confirm({
         title: "Nusxani tiklash",
-        body: "Hozirgi ma'lumot shu fayl bilan almashtiriladi.",
+        body: `Fayl ${new Date(data.exportedAt).toLocaleString("uz")} da olingan: ${Object.values(backupCounts(data)).reduce((a, b) => a + b, 0)} ta yozuv. Hozirgi ma'lumot almashtiriladi; undan oldin qurilmada himoya nusxasi saqlanadi.`,
         confirmLabel: "Tiklash",
       });
       if (!ok) return;
       await restoreBackup(data);
       await hydrate();
-      showToast("Tikladi");
+      showToast("Tiklandi");
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Fayl yaroqsiz");
     }
-  }
-
-  async function reset() {
-    if (phrase !== "O'CHIR") {
-      showToast("Tasdiqlash uchun O'CHIR yoz");
-      return;
-    }
-    const ok = await confirm({
-      title: "Hammasini o'chirish",
-      body: "Barcha vazifa, jurnal va kitob o'chadi. Nusxa olganingga ishonch hosil qil.",
-    });
-    if (!ok) return;
-    await resetDatabase();
-    markReset();
-    setPhrase("");
-    showToast("Tozalandi");
   }
 
   return (
@@ -70,15 +51,6 @@ export function BackupPanel() {
           }}
         />
       </label>
-      <input
-        value={phrase}
-        onChange={(event) => setPhrase(event.target.value)}
-        placeholder="O'CHIR"
-        className="min-h-11 rounded-btn border border-line bg-surface-2 px-3 outline-none"
-      />
-      <Button variant="danger" onClick={() => void reset()}>
-        Barcha ma'lumotni o'chirish
-      </Button>
       {dialog}
     </div>
   );

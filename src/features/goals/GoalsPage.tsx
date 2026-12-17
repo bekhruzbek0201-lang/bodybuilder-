@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { db } from "@/lib/life/db";
 import { useGoals } from "@/stores/useGoals";
-import { GoalSheet } from "@/features/goals/GoalSheet";
 import { GoalTree } from "@/features/goals/GoalTree";
 
 export function GoalsPage() {
@@ -39,7 +38,6 @@ export function GoalsPage() {
           <GoalTree goals={goals} tasks={tasks ?? []} habits={habits ?? []} />
         )}
       </div>
-      <GoalSheet />
     </div>
   );
 }

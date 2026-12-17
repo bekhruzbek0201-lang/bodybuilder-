@@ -14,24 +14,60 @@ import {
   PRIORITY_LIMIT,
   periodId,
   periodKey,
+  periodRange,
   periodTitle,
   shiftKey,
 } from "@/lib/life/period";
 import { loadPeriodStats, type PeriodStats } from "@/lib/life/periodStats";
 import type { PeriodKind } from "@/lib/life/types";
 import { usePeriod } from "@/features/plan/usePeriod";
+import { DaySchedule } from "@/features/today/DaySchedule";
+import { progressOf } from "@/lib/life/progress";
+import { useGoals } from "@/stores/useGoals";
+import { useUi } from "@/stores/useUi";
 import { PeriodCalendar } from "@/features/plan/PeriodCalendar";
 
-const KINDS: PeriodKind[] = ["day", "week", "month", "year"];
+const TABS: { id: PeriodKind | "life"; label: string }[] = [
+  { id: "day", label: "Kun" },
+  { id: "week", label: "Hafta" },
+  { id: "month", label: "Oy" },
+  { id: "quarter", label: "Chorak" },
+  { id: "year", label: "Yil" },
+  { id: "life", label: "15 yil" },
+];
 
 const FOCUS_HINT: Record<PeriodKind, string> = {
   day: "Bugun nimaga e'tibor qarataman?",
   week: "Bu haftaning bitta asosiy maqsadi",
   month: "Bu oy kim bo'lib chiqmoqchiman?",
+  quarter: "Shu 3 oyda qaysi katta natijaga erishaman?",
   year: "Bu yilning mavzusi va katta natijasi",
 };
 
-const PARENT: Partial<Record<PeriodKind, PeriodKind>> = { day: "week", week: "month", month: "year" };
+const PARENT: Partial<Record<PeriodKind, PeriodKind>> = { day: "week", week: "month", month: "quarter", quarter: "year" };
+
+export function PlanTabs({ active }: { active: PeriodKind | "life" }) {
+  const navigate = useNavigate();
+  return (
+    <div role="tablist" aria-label="Davr" className="grid grid-cols-6 rounded-btn border border-line bg-surface p-1">
+      {TABS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={item.id === active}
+          onClick={() => void navigate({ to: "/plan", search: { tab: item.id } })}
+          className={cn(
+            "min-h-10 rounded-[10px] px-0.5 text-[13px] transition duration-200",
+            item.id === active ? "bg-gold font-medium text-ink" : "text-dim hover:text-text",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function PlanPage({ kind, periodKeyParam }: { kind: PeriodKind; periodKeyParam?: string }) {
   const navigate = useNavigate();
@@ -55,6 +91,16 @@ export function PlanPage({ kind, periodKeyParam }: { kind: PeriodKind; periodKey
     [kind],
     [],
   );
+  const allGoals = useLiveQuery(() => db.goals.toArray(), [], []);
+  const allTasks = useLiveQuery(() => db.tasks.toArray(), [], []);
+  const openEditor = useGoals((state) => state.openEditor);
+  const openTask = useUi((state) => state.openTask);
+  const range = periodRange(kind, key);
+  const rangeTasks = (allTasks ?? []).filter(
+    (task) => task.dueDate !== null && task.dueDate >= range.from && task.dueDate <= range.to,
+  );
+  const openInRange = rangeTasks.filter((task) => !task.done);
+  const plannedMinutes = openInRange.reduce((sum, task) => sum + (task.estimate ?? 0), 0);
   const logsVersion = useLiveQuery(
     async () => `${await db.days.count()}-${await db.habitLogs.count()}-${await db.tasks.count()}`,
     [],
@@ -89,23 +135,7 @@ export function PlanPage({ kind, periodKeyParam }: { kind: PeriodKind; periodKey
     <div>
       <Header title="Reja" action={saved ? <span className="pr-2 text-xs text-gold">Saqlandi</span> : undefined} />
       <div className="grid gap-5 px-4 pb-6">
-        <div role="tablist" aria-label="Davr" className="grid grid-cols-4 rounded-btn border border-line bg-surface p-1">
-          {KINDS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={item === kind}
-              onClick={() => go(item)}
-              className={cn(
-                "min-h-10 rounded-[10px] text-sm transition duration-200",
-                item === kind ? "bg-gold font-medium text-ink" : "text-dim hover:text-text",
-              )}
-            >
-              {PERIOD_LABEL[item]}
-            </button>
-          ))}
-        </div>
+        <PlanTabs active={kind} />
 
         <div className="flex items-center gap-2">
           <button
@@ -266,27 +296,84 @@ export function PlanPage({ kind, periodKeyParam }: { kind: PeriodKind; periodKey
               </section>
             )}
 
-            {(goals ?? []).length > 0 && (
+            {kind === "day" && (
               <section className="grid gap-2">
-                <div className="flex items-baseline justify-between">
-                  <h2 className="font-serif text-2xl">Maqsadlar</h2>
-                  <Link to="/goals" className="text-sm text-gold">
-                    Barchasi
-                  </Link>
-                </div>
-                <ul className="grid gap-2">
-                  {(goals ?? []).slice(0, 5).map((goal) => (
-                    <li key={goal.id} className="rounded-btn border border-line bg-surface p-3">
-                      <div className="mb-2 flex items-center gap-2 text-sm">
-                        <Target className="size-4 shrink-0 text-gold" />
-                        <span className="min-w-0 flex-1 truncate">{goal.title}</span>
-                      </div>
-                      <ProgressBar value={goal.progress} />
-                    </li>
-                  ))}
-                </ul>
+                <h2 className="font-serif text-2xl">Vaqt rejasi</h2>
+                <DaySchedule date={key} />
               </section>
             )}
+
+            <section className="grid gap-2">
+              <div className="flex items-baseline justify-between">
+                <h2 className="font-serif text-2xl">Muddatli vazifalar</h2>
+                <button type="button" onClick={() => openTask(undefined, { dueDate: kind === "day" ? key : range.to })} className="min-h-9 text-sm text-gold">
+                  + Vazifa
+                </button>
+              </div>
+              {rangeTasks.length === 0 ? (
+                <p className="text-sm text-dim">Bu davrga muddat qo'yilgan vazifa yo'q.</p>
+              ) : (
+                <>
+                  <ul className="grid gap-1.5">
+                    {[...rangeTasks]
+                      .sort((a, b) => Number(a.done) - Number(b.done) || (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || b.priority - a.priority)
+                      .slice(0, 8)
+                      .map((task) => (
+                        <li key={task.id}>
+                          <button
+                            type="button"
+                            onClick={() => openTask(task.id)}
+                            className="flex min-h-11 w-full items-center gap-3 rounded-btn border border-line bg-surface px-3 text-left text-sm"
+                          >
+                            <span className={cn("size-4 shrink-0 rounded-full border border-gold", task.done && "bg-gold")} />
+                            <span className={cn("min-w-0 flex-1 truncate", task.done && "text-dim line-through")}>{task.title}</span>
+                            {kind !== "day" && task.dueDate && <span className="text-xs text-dim">{task.dueDate.slice(5)}</span>}
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                  <p className="text-xs text-dim">
+                    {openInRange.length} ochiq · {rangeTasks.length - openInRange.length} bajarilgan
+                    {plannedMinutes > 0 && ` · taxminan ${Math.round(plannedMinutes / 6) / 10} soat ish`}
+                    {kind === "day" && plannedMinutes > 8 * 60 && " — bir kunga ko'p. Ba'zilarini boshqa kunga ko'chirishni o'ylab ko'r."}
+                  </p>
+                </>
+              )}
+            </section>
+
+            <section className="grid gap-2">
+              <div className="flex items-baseline justify-between">
+                <h2 className="font-serif text-2xl">{PERIOD_LABEL[kind]} maqsadlari</h2>
+                <div className="flex gap-3">
+                  <button type="button" onClick={() => openEditor(null, null, kind)} className="min-h-9 text-sm text-gold">
+                    + Maqsad
+                  </button>
+                  <Link to="/goals" className="flex min-h-9 items-center text-sm text-dim">
+                    Daraxt
+                  </Link>
+                </div>
+              </div>
+              {(goals ?? []).length === 0 && <p className="text-sm text-dim">Bu darajada maqsad yo'q. Yuqori maqsadni kichik qadamga ajrat.</p>}
+              <ul className="grid gap-2">
+                {(goals ?? []).slice(0, 6).map((goal) => {
+                  const pct = progressOf(goal, allGoals ?? [], allTasks ?? []);
+                  const parentGoal = (allGoals ?? []).find((row) => row.id === goal.parentId);
+                  return (
+                    <li key={goal.id}>
+                      <button type="button" onClick={() => openEditor(goal.id)} className="w-full rounded-btn border border-line bg-surface p-3 text-left">
+                        <div className="mb-1 flex items-center gap-2 text-sm">
+                          <Target className="size-4 shrink-0 text-gold" />
+                          <span className="min-w-0 flex-1 truncate">{goal.title}</span>
+                          <span className="text-xs text-dim tabular-nums">{pct}%</span>
+                        </div>
+                        {parentGoal && <p className="mb-2 truncate pl-6 text-xs text-dim">↑ {parentGoal.title}</p>}
+                        <ProgressBar value={pct} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
 
             <section className="grid gap-3 rounded-card border border-line bg-surface p-4">
               <div>
@@ -343,8 +430,13 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Accepts yyyy, yyyy-MM or yyyy-MM-dd and returns a local-noon Date. */
-function looseDate(value: string): Date {
+/** Accepts yyyy, yyyy-Qn, yyyy-MM or yyyy-MM-dd and returns a local-noon Date. */
+export function looseDate(value: string): Date {
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(value);
+  if (quarter) {
+    const month = String((Number(quarter[2]) - 1) * 3 + 1).padStart(2, "0");
+    return new Date(`${quarter[1]}-${month}-01T12:00:00`);
+  }
   const full = value.length === 4 ? `${value}-01-01` : value.length === 7 ? `${value}-01` : value;
   const parsed = new Date(`${full}T12:00:00`);
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;

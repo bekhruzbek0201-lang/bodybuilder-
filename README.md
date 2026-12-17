@@ -14,8 +14,20 @@
 ## Ma'lumot xavfsizligi
 
 - Asosiy ma'lumot brauzerning IndexedDB xotirasida (internetsiz ham ishlaydi, PWA).
-- **Shifrlangan bulutli nusxa**: kalit so'zdan PBKDF2 (210k) bilan AES-GCM 256 kalit qurilmada hosil qilinadi. Serverga faqat shifrlangan ma'lumot va kalit so'z xeshidan olingan id boradi (`/api/vault`, Upstash Redis). Avto-saqlash har 6 soatda va ilovadan chiqqanda.
-- JSON fayl nusxa va PIN qulf.
+- Shifrlangan bulut nusxa (v2): kalit so'zdan PBKDF2-SHA256 (310k) bilan id, yozish tokeni va AES-GCM 256 kalit qurilmada hosil qilinadi; server faqat shifrlangan blokni saqlaydi, oxirgi 3 versiya.
+- Avtomatik himoya nusxalari (kunlik, tiklash va tozalashdan oldin), JSON eksport, PIN qulf (PBKDF2) va avtomatik qulflanish.
+- Batafsil: [docs/SECURITY.md](docs/SECURITY.md).
+
+## Hujjatlar
+
+[PRD](docs/PRD.md) · [Arxitektura](docs/ARCHITECTURE.md) · [Ma'lumotlar bazasi](docs/DATABASE_SCHEMA.md) · [Migratsiya](docs/MIGRATION.md) · [API](docs/API.md) · [Xavfsizlik](docs/SECURITY.md) · [Qo'llanma](docs/USER_GUIDE.md) · [Joylashtirish](docs/DEPLOYMENT.md) · [QA hisobot](docs/QA_REPORT.md)
+
+## Sinovlar
+
+```bash
+npx tsc --noEmit && npx vitest run && npx eslint src tests
+node qa/gate.mjs   # BASE=<url>, Playwright release gate
+```
 
 ## Ishga tushirish
 
