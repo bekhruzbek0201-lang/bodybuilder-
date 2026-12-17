@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0a0a0b;
+  --surface: #131316;
+  --surface-2: #1c1c21;
+  --gold: #d4af37;
+  --gold-soft: #e8c86a;
+  --text: #f5f1e6;
+  --text-dim: #a8a29a;
+  --border: #2a2a30;
+  --danger: #e5484d;
+  --success: #46a758;
+  --ink: #14120c;
+}
+
+html.theme-ivory {
+  --bg: #f5f1e6;
+  --surface: #fffdf8;
+  --surface-2: #f3ecdd;
+  --gold: #8c6d1f;
+  --gold-soft: #a68534;
+  --text: #1a1a1a;
+  --text-dim: #5e584e;
+  --border: #e3d7c2;
+  --danger: #b43338;
+  --success: #2f7a45;
+  --ink: #1a1408;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-text: var(--text);
+  --color-dim: var(--text-dim);
+  --color-line: var(--border);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-ink: var(--ink);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-hand: "Caveat", cursive;
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --shadow-gold: 0 0 24px rgba(212, 175, 55, 0.15);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #050506;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.theme-ivory body {
+    background: #e6dcc8;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  input[type="date"],
+  input[type="number"],
+  input[type="time"] {
+    color-scheme: dark;
+  }
+
+  html.theme-ivory input[type="date"],
+  html.theme-ivory input[type="number"],
+  html.theme-ivory input[type="time"] {
+    color-scheme: light;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.shell {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--bg);
+  color: var(--text);
+  position: relative;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.pb-nav {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+.nav-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    color-mix(in srgb, var(--gold) 28%, transparent) 32px
+  );
+  background-attachment: local;
+  line-height: 32px;
+}
+
+.weeks-grid {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Cormorant's old-style figures make 0 read as "o" — use lining figures for numbers. */
+.font-serif.tabular-nums,
+.font-serif .tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
